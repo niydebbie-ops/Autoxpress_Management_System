@@ -1,0 +1,1131 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AutoXpress Management System</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- =====================================
+         SIDEBAR NAVIGATION
+    ====================================== -->
+
+    <aside class="sidebar">
+
+        <div class="sidebar-header">
+            <h2>AutoXpress</h2>
+        </div>
+
+        <nav class="sidebar-nav">
+
+            <a href="#dashboard" class="nav-link active">
+                <span class="nav-emoji" aria-hidden="true">🏠</span> Dashboard
+            </a>
+
+            <a href="#inventory" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">📦</span> Inventory
+            </a>
+
+            <a href="#sales" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">💳</span> Sales
+            </a>
+
+            <a href="#customers" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">👥</span> Customers
+            </a>
+
+            <a href="#clinic" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">🛞</span> Tire Clinic
+            </a>
+
+            <a href="#suppliers" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">🚚</span> Suppliers & Imports
+            </a>
+
+            <a href="#reports" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">📊</span> Reports
+            </a>
+
+            <a href="/users.html" class="nav-link">
+                <span class="nav-emoji" aria-hidden="true">👤</span> Users Management
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>AutoXpress Uganda Limited</p>
+        </div>
+
+    </aside>
+
+
+    <!-- =====================================
+         MAIN CONTENT
+    ====================================== -->
+
+    <main class="main-content">
+
+        <!-- TOP BAR -->
+
+        <header class="topbar">
+            <h1 class="welcome-title">Welcome to AutoXpress Management System</h1>
+        </header>
+
+        <!-- =====================================
+             DASHBOARD
+        ====================================== -->
+
+        <section id="dashboard" class="welcome">
+
+            <div>
+                <p>
+                    Manage your inventory, sales, customers,
+                    tire clinic services, suppliers and imports
+                    from one central system.
+                </p>
+            </div>
+
+            <div class="topbar-actions">
+                <div class="user-name-display" aria-label="Signed-in user">
+                    <span id="currentUserLabel">Signed-in user</span>
+                </div>
+                <button type="button" id="refreshModuleButton">Refresh</button>
+                <button type="button" id="logoutButton">Log out</button>
+            </div>
+        </section>
+
+
+        <!-- DASHBOARD MODULE CARDS -->
+
+        <section class="dashboard-modules">
+
+            <h2>System Modules</h2>
+
+            <div class="module-grid">
+
+                <a href="#inventory" class="module-card">
+                    <span class="module-icon" aria-hidden="true">📦</span>
+                    <h3>Inventory Management</h3>
+                    <p>
+                        Manage products, product categories,
+                        brands and stock information.
+                    </p>
+                </a>
+
+                <a href="#sales" class="module-card">
+                    <span class="module-icon" aria-hidden="true">💳</span>
+                    <h3>Sales Management</h3>
+                    <p>
+                        Monitor sales transactions,
+                        payment types and sales status.
+                    </p>
+                </a>
+
+                <a href="#customers" class="module-card">
+                    <span class="module-icon" aria-hidden="true">👥</span>
+                    <h3>Customer Management</h3>
+                    <p>
+                        Register and manage individual
+                        and organizational customers.
+                    </p>
+                </a>
+
+                <a href="#clinic" class="module-card">
+                    <span class="module-icon" aria-hidden="true">🛞</span>
+                    <h3>Tire Clinic</h3>
+                    <p>
+                        Monitor tire clinic services,
+                        service charges and service status.
+                    </p>
+                </a>
+
+                <a href="#suppliers" class="module-card">
+                    <span class="module-icon" aria-hidden="true">🚚</span>
+                    <h3>Suppliers & Imports</h3>
+                    <p>
+                        Manage suppliers, import batches
+                        and imported products.
+                    </p>
+                </a>
+
+                <a href="#reports" class="module-card">
+                    <span class="module-icon" aria-hidden="true">📊</span>
+                    <h3>Business Reports</h3>
+                    <p>
+                        View business summaries and
+                        generate printable reports.
+                    </p>
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             1. INVENTORY MANAGEMENT
+        ====================================== -->
+
+        <section id="inventory" class="module-section" style="display:none;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Inventory Management</h2>
+                    <p>Manage products available at AutoXpress.</p>
+                </div>
+            </div>
+
+
+            <!-- INVENTORY SUMMARY -->
+
+            <div class="summary-cards">
+
+                <div class="summary-card">
+                    <h3>Total Products</h3>
+                    <p id="totalProducts">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Brand New Products</h3>
+                    <p id="newProducts">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Used Products</h3>
+                    <p id="usedProducts">0</p>
+                </div>
+
+            </div>
+
+
+            <!-- ADD PRODUCT FORM -->
+
+            <div class="form-section">
+
+                <h3>Add New Product</h3>
+
+                <form id="productForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="productName">Product Name *</label>
+                            <input
+                                    type="text"
+                                    id="productName"
+                                    required
+                                    placeholder="Enter product name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="categoryId">Category ID *</label>
+                            <input
+                                    type="number"
+                                    id="categoryId"
+                                    min="1"
+                                    required
+                                    placeholder="Enter category ID">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="brand">Brand</label>
+                            <input
+                                    type="text"
+                                    id="brand"
+                                    placeholder="Enter product brand">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="conditionStatus">Product Condition *</label>
+                            <select id="conditionStatus" required>
+                                <option value="">Select Condition</option>
+                                <option value="Brand New">Brand New</option>
+                                <option value="Used">Used</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="description">Description</label>
+                            <textarea
+                                    id="description"
+                                    rows="3"
+                                    placeholder="Enter product description"></textarea>
+                        </div>
+
+                    </div>
+
+                    <button type="submit">Add Product</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+
+                    <p id="formMessage"></p>
+
+                </form>
+
+            </div>
+
+
+            <!-- PRODUCT TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Product Inventory</h3>
+
+                    <input
+                            type="search"
+                            id="searchInput"
+                            placeholder="Search products...">
+                </div>
+
+                <p id="message"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Product Name</th>
+                            <th>Category ID</th>
+                            <th>Brand</th>
+                            <th>Condition</th>
+                            <th>Description</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="productTable">
+                        <tr>
+                            <td colspan="7">Loading products...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             2. SALES MANAGEMENT
+        ====================================== -->
+
+        <section id="sales" class="module-section" style="display:none;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Sales Management</h2>
+                    <p>View and monitor sales transactions.</p>
+                </div>
+            </div>
+
+
+            <!-- SALES SUMMARY -->
+
+            <div class="summary-cards">
+
+                <div class="summary-card">
+                    <h3>Total Sales</h3>
+                    <p id="totalSales">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Cash Sales</h3>
+                    <p id="cashSales">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Credit Sales</h3>
+                    <p id="creditSales">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Total Sales Value</h3>
+                    <p id="totalRevenue">UGX 0</p>
+                </div>
+
+            </div>
+
+
+            <!-- ADD SALE FORM -->
+
+            <div class="form-section">
+
+                <h3>Record New Sale</h3>
+
+                <form id="salesForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="saleCustomerId">Customer ID *</label>
+                            <input type="number" id="saleCustomerId" min="1" required placeholder="Enter customer ID">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="saleDate">Sale Date</label>
+                            <input type="date" id="saleDate">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="salePaymentType">Payment Type *</label>
+                            <select id="salePaymentType" required>
+                                <option value="">Select payment type</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Credit">Credit</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="saleTotalAmount">Total Amount (UGX) *</label>
+                            <input type="number" id="saleTotalAmount" min="0" step="0.01" required placeholder="Enter total amount">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="saleAmountPaid">Amount Paid (UGX) *</label>
+                            <input type="number" id="saleAmountPaid" min="0" step="0.01" required placeholder="Enter amount paid">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="saleStatus">Sale Status *</label>
+                            <select id="saleStatus" required>
+                                <option value="Completed">Completed</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit">Add Sale</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+                    <p id="salesFormMessage"></p>
+                </form>
+            </div>
+
+
+            <!-- SALES TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Sales Transactions</h3>
+
+                    <input
+                            type="search"
+                            id="salesSearchInput"
+                            placeholder="Search sales...">
+                </div>
+
+                <p id="salesMessage"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Sale ID</th>
+                            <th>Customer ID</th>
+                            <th>Sale Date</th>
+                            <th>Payment Type</th>
+                            <th>Total Amount</th>
+                            <th>Amount Due</th>
+                            <th>Payment Status</th>
+                            <th>Sale Status</th>
+                            <th>Recorded By</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="salesTable">
+                        <tr>
+                            <td colspan="10">Loading sales...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             3. CUSTOMER MANAGEMENT
+        ====================================== -->
+
+        <section id="customers" class="module-section" style="display:none;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Customer Management</h2>
+                    <p>Register and manage AutoXpress customers.</p>
+                </div>
+            </div>
+
+
+            <!-- CUSTOMER SUMMARY -->
+
+            <div class="summary-cards">
+
+                <div class="summary-card">
+                    <h3>Total Customers</h3>
+                    <p id="totalCustomers">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Individual Customers</h3>
+                    <p id="individualCustomers">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Organizations</h3>
+                    <p id="organizationCustomers">0</p>
+                </div>
+
+            </div>
+
+
+            <!-- CUSTOMER FORM -->
+
+            <div class="form-section">
+
+                <h3>Register New Customer</h3>
+
+                <form id="customerForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="customerName">Customer Name *</label>
+                            <input
+                                    type="text"
+                                    id="customerName"
+                                    required
+                                    placeholder="Enter customer name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerType">Customer Type *</label>
+                            <select id="customerType" required>
+                                <option value="">Select Customer Type</option>
+                                <option value="Individual">Individual</option>
+                                <option value="Organization">Organization</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerPhone">Phone Number</label>
+                            <input
+                                    type="tel"
+                                    id="customerPhone"
+                                    placeholder="Enter phone number">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerEmail">Email Address</label>
+                            <input
+                                    type="email"
+                                    id="customerEmail"
+                                    placeholder="Enter email address">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerAddress">Address</label>
+                            <textarea
+                                    id="customerAddress"
+                                    rows="3"
+                                    placeholder="Enter customer address"></textarea>
+                        </div>
+
+                    </div>
+
+                    <button type="submit">Register Customer</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+
+                    <p id="customerFormMessage"></p>
+
+                </form>
+
+            </div>
+
+
+            <!-- CUSTOMER TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Registered Customers</h3>
+
+                    <input
+                            type="search"
+                            id="customerSearchInput"
+                            placeholder="Search customers...">
+                </div>
+
+                <p id="customerMessage"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Customer Name</th>
+                            <th>Customer Type</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Address</th>
+                            <th>Recorded By</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="customerTable">
+                        <tr>
+                            <td colspan="8">Loading customers...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             4. TIRE CLINIC MANAGEMENT
+        ====================================== -->
+
+        <section id="clinic" class="module-section" style="display:none;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Tire Clinic Management</h2>
+                    <p>Monitor tire clinic services and service charges.</p>
+                </div>
+            </div>
+
+
+            <!-- CLINIC SUMMARY -->
+
+            <div class="summary-cards">
+
+                <div class="summary-card">
+                    <h3>Total Services</h3>
+                    <p id="totalClinicServices">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Pending Services</h3>
+                    <p id="pendingClinicServices">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Completed Services</h3>
+                    <p id="completedClinicServices">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Total Service Charges</h3>
+                    <p id="totalClinicCharges">UGX 0</p>
+                </div>
+
+            </div>
+
+
+            <!-- CLINIC TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Tire Clinic Services</h3>
+
+                    <input
+                            type="search"
+                            id="clinicSearchInput"
+                            placeholder="Search clinic services...">
+                </div>
+
+                <p id="clinicMessage"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Service ID</th>
+                            <th>Customer ID</th>
+                            <th>Vehicle Registration</th>
+                            <th>Tire Description</th>
+                            <th>Service Description</th>
+                            <th>Service Date</th>
+                            <th>Service Charge</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="clinicTable">
+                        <tr>
+                            <td colspan="9">Loading clinic services...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             5. SUPPLIERS AND IMPORTS
+        ====================================== -->
+
+        <section id="suppliers" class="module-section" style="display:none;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Suppliers & Imports Management</h2>
+                    <p>Manage suppliers, import batches and imported products.</p>
+                </div>
+            </div>
+
+
+            <!-- SUPPLIER AND IMPORT SUMMARY -->
+
+            <div class="summary-cards">
+
+                <div class="summary-card">
+                    <h3>Total Suppliers</h3>
+                    <p id="supplierCount">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Import Batches</h3>
+                    <p id="importBatchCount">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Imported Product Records</h3>
+                    <p id="importedItemCount">0</p>
+                </div>
+
+                <div class="summary-card">
+                    <h3>Available Imported Quantity</h3>
+                    <p id="availableImportedQuantity">0</p>
+                </div>
+
+            </div>
+
+
+            <!-- ---------------------------------
+                 SUPPLIER FORM
+            ---------------------------------- -->
+
+            <div class="form-section">
+
+                <h3>Register New Supplier</h3>
+
+                <form id="supplierForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="supplierName">Supplier Name *</label>
+                            <input
+                                    type="text"
+                                    id="supplierName"
+                                    required
+                                    placeholder="Enter supplier name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="supplierCountry">Country</label>
+                            <input
+                                    type="text"
+                                    id="supplierCountry"
+                                    placeholder="Enter country">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="supplierPhone">Phone Number</label>
+                            <input
+                                    type="tel"
+                                    id="supplierPhone"
+                                    placeholder="Enter phone number">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="supplierEmail">Email Address</label>
+                            <input
+                                    type="email"
+                                    id="supplierEmail"
+                                    placeholder="Enter email address">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="supplierAddress">Address</label>
+                            <textarea
+                                    id="supplierAddress"
+                                    rows="3"
+                                    placeholder="Enter supplier address"></textarea>
+                        </div>
+
+                    </div>
+
+                    <button type="submit">Register Supplier</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+
+                    <p id="supplierFormMessage"></p>
+
+                </form>
+
+            </div>
+
+
+            <!-- SUPPLIER TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Registered Suppliers</h3>
+
+                    <input
+                            type="search"
+                            id="supplierSearchInput"
+                            placeholder="Search suppliers...">
+                </div>
+
+                <p id="supplierMessage"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Supplier ID</th>
+                            <th>Supplier Name</th>
+                            <th>Country</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Address</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="supplierTable">
+                        <tr>
+                            <td colspan="6">Loading suppliers...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- ---------------------------------
+                 IMPORT BATCH FORM
+            ---------------------------------- -->
+
+            <div class="form-section">
+
+                <h3>Register Import Batch</h3>
+
+                <form id="importBatchForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="batchSupplierId">Supplier *</label>
+
+                            <select id="batchSupplierId" required>
+                                <option value="">Select Supplier</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="batchReference">Batch Reference *</label>
+
+                            <input
+                                    type="text"
+                                    id="batchReference"
+                                    required
+                                    placeholder="Example: IMP-2026-001">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="importDate">Import Date *</label>
+
+                            <input
+                                    type="date"
+                                    id="importDate"
+                                    required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="batchNotes">Notes</label>
+
+                            <textarea
+                                    id="batchNotes"
+                                    rows="3"
+                                    placeholder="Enter import notes"></textarea>
+                        </div>
+
+                    </div>
+
+                    <button type="submit">Register Import Batch</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+
+                    <p id="importBatchFormMessage"></p>
+
+                </form>
+
+            </div>
+
+
+            <!-- IMPORT BATCH TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Import Batches</h3>
+
+                    <input
+                            type="search"
+                            id="batchSearchInput"
+                            placeholder="Search import batches...">
+                </div>
+
+                <p id="batchMessage"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Batch ID</th>
+                            <th>Supplier ID</th>
+                            <th>Batch Reference</th>
+                            <th>Import Date</th>
+                            <th>Notes</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="importBatchTable">
+                        <tr>
+                            <td colspan="5">Loading import batches...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- ---------------------------------
+                 IMPORT ITEM FORM
+            ---------------------------------- -->
+
+            <div class="form-section">
+
+                <h3>Record Imported Product</h3>
+
+                <form id="importItemForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="itemBatchId">Import Batch *</label>
+
+                            <select id="itemBatchId" required>
+                                <option value="">Select Import Batch</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="itemProductId">Product *</label>
+
+                            <select id="itemProductId" required>
+                                <option value="">Select Product</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quantityReceived">Quantity Received *</label>
+
+                            <input
+                                    type="number"
+                                    id="quantityReceived"
+                                    min="1"
+                                    required
+                                    placeholder="Enter quantity received">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quantityAvailable">Quantity Available *</label>
+
+                            <input
+                                    type="number"
+                                    id="quantityAvailable"
+                                    min="0"
+                                    required
+                                    placeholder="Enter available quantity">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="unitCost">Unit Cost (UGX) *</label>
+
+                            <input
+                                    type="number"
+                                    id="unitCost"
+                                    min="0"
+                                    step="0.01"
+                                    required
+                                    placeholder="Enter unit cost">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="sellingPrice">Selling Price (UGX) *</label>
+
+                            <input
+                                    type="number"
+                                    id="sellingPrice"
+                                    min="0"
+                                    step="0.01"
+                                    required
+                                    placeholder="Enter selling price">
+                        </div>
+
+                    </div>
+
+                    <button type="submit">Record Imported Product</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+
+                    <p id="importItemFormMessage"></p>
+
+                </form>
+
+            </div>
+
+
+            <!-- IMPORTED PRODUCTS TABLE -->
+
+            <div class="table-section">
+
+                <div class="section-header">
+                    <h3>Imported Products</h3>
+
+                    <input
+                            type="search"
+                            id="importItemSearchInput"
+                            placeholder="Search imported products...">
+                </div>
+
+                <p id="importItemMessage"></p>
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+                        <tr>
+                            <th>Import Item ID</th>
+                            <th>Batch ID</th>
+                            <th>Product ID</th>
+                            <th>Quantity Received</th>
+                            <th>Quantity Available</th>
+                            <th>Unit Cost</th>
+                            <th>Selling Price</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="importItemTable">
+                        <tr>
+                            <td colspan="7">Loading imported products...</td>
+                        </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =====================================
+             6. BUSINESS REPORTS
+        ====================================== -->
+
+        <section id="reports" class="module-section" style="display:none;">
+
+            <div class="section-header">
+                <div>
+                    <h2>Business Reports</h2>
+                    <p>
+                        View business performance, sales,
+                        inventory, customers and import summaries.
+                    </p>
+                </div>
+            </div>
+
+            <p>
+                Select Reports from the navigation menu to load
+                the latest business reports.
+            </p>
+
+        </section>
+
+
+        <!-- =====================================
+             FOOTER
+        ====================================== -->
+
+        <footer class="main-footer">
+            <p>
+                &copy; 2026 AutoXpress Uganda Limited.
+                All rights reserved.
+            </p>
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- JAVASCRIPT -->
+
+<script src="script.js?v=role-access-11"></script>
+
+</body>
+</html>

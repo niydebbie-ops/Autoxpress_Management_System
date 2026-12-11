@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AutoXpress</title>
+    <style>
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f7f9; font-family: Arial, sans-serif; color: #1d232a; }
+        .login-card { width: min(360px, calc(100% - 40px)); padding: 32px; background: #fff; border: 1px solid #d5dce3; border-radius: 10px; box-shadow: 0 8px 24px rgba(30, 58, 95, .12); }
+        h1 { margin: 0 0 8px; color: #1e3a5f; font-size: 24px; }
+        p { color: #52606d; }
+        label { display: block; margin: 16px 0 6px; font-weight: 600; }
+        input { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid #b8c4d0; border-radius: 5px; font-size: 15px; }
+        button { width: 100%; margin-top: 22px; padding: 12px; border: 0; border-radius: 5px; background: #1e3a5f; color: white; font-weight: 700; cursor: pointer; }
+        .message { color: #b42318; min-height: 20px; }
+    </style>
+</head>
+<body>
+<main class="login-card">
+    <h1>AutoXpress</h1>
+    <p>Sign in to access the management dashboard.</p>
+    <p class="message" id="message"></p>
+    <form method="post" action="/login">
+        <input type="hidden" name="_csrf" id="csrfToken">
+        <label for="username">Username</label>
+        <input id="username" name="username" required autofocus>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required>
+        <button type="submit">Sign in</button>
+    </form>
+</main>
+<script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("error")) document.getElementById("message").textContent = "Invalid username or password.";
+    if (params.has("logout")) document.getElementById("message").textContent = "You have been signed out.";
+    fetch("/csrf")
+        .then(response => response.json())
+        .then(data => { document.getElementById("csrfToken").value = data.token; })
+        .catch(() => { document.getElementById("message").textContent = "Unable to load the secure login form."; });
+</script>
+</body>
+</html>

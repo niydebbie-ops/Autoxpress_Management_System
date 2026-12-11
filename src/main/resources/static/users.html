@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Users Management - AutoXpress</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h2>AutoXpress</h2>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Main navigation">
+            <a href="/" class="nav-link"><span class="nav-emoji" aria-hidden="true">🏠</span> Dashboard</a>
+            <a href="/users.html" class="nav-link active" aria-current="page"><span class="nav-emoji" aria-hidden="true">👤</span> Users Management</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p>AutoXpress Uganda Limited</p>
+            <small>Administrator Area</small>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <h2>Users Management</h2>
+            <div class="topbar-actions">
+                <button type="button" id="refreshUsersButton">Refresh</button>
+                <button type="button" id="logoutButton">Log out</button>
+            </div>
+        </header>
+
+        <section class="module-section">
+            <div class="section-header">
+                <div>
+                    <h2>Users Management</h2>
+                    <p>Create, update and delete AutoXpress user accounts.</p>
+                </div>
+            </div>
+
+            <div class="summary-cards" aria-label="User account summary">
+                <div class="summary-card">
+                    <h3>Total Users</h3>
+                    <p id="totalUsers">0</p>
+                </div>
+                <div class="summary-card">
+                    <h3>Active Accounts</h3>
+                    <p id="activeUsers">0</p>
+                </div>
+                <div class="summary-card">
+                    <h3>Roles In Use</h3>
+                    <p id="userRoles">0</p>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3 id="userFormTitle">Create User Account</h3>
+                <form id="userForm">
+                    <input type="hidden" id="userId">
+                    <div class="form-grid">
+                        <div class="form-group"><label for="firstName">First name *</label><input id="firstName" required></div>
+                        <div class="form-group"><label for="lastName">Last name *</label><input id="lastName" required></div>
+                        <div class="form-group"><label for="phone">Phone</label><input id="phone"></div>
+                        <div class="form-group"><label for="email">Email</label><input id="email" type="email"></div>
+                        <div class="form-group"><label for="jobTitle">Job title</label><input id="jobTitle"></div>
+                        <div class="form-group"><label for="hireDate">Hire date</label><input id="hireDate" type="date"></div>
+                        <div class="form-group"><label for="salary">Salary</label><input id="salary" type="number" min="0" step="0.01"></div>
+                        <div class="form-group"><label for="username">Username *</label><input id="username" required></div>
+                        <div class="form-group"><label for="password">Password <span id="passwordHint">*</span></label><input id="password" type="password" minlength="6" required></div>
+                        <div class="form-group"><label for="role">Role *</label>
+                            <select id="role" required>
+                                <option value="">Select role</option>
+                                <option value="Admin" disabled>Admin (protected)</option>
+                                <option>Manager</option><option>Salesperson</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" id="userSubmitButton">Create User</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+                    <p id="userMessage" role="status"></p>
+                </form>
+            </div>
+
+            <div class="table-section">
+                <div class="section-header">
+                    <h3>Existing Users</h3>
+                    <input type="search" id="userSearch" placeholder="Search users..." aria-label="Search users">
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Email</th><th>Actions</th></tr></thead>
+                        <tbody id="usersTable"><tr><td colspan="7">Loading users...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    let csrfToken;
+    let csrfHeaderName = "X-XSRF-TOKEN";
+
+    async function loadCsrfToken() {
+        const response = await fetch("/csrf", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        if (!response.ok) throw new Error("Could not prepare the secure request.");
+        const csrfData = await response.json();
+        csrfToken = csrfData.token;
+        csrfHeaderName = csrfData.headerName || "X-XSRF-TOKEN";
+    }
+
+    async function secureFetch(url, options = {}, retry = true) {
+        const request = {
+            ...options,
+            credentials: "same-origin",
+            headers: { ...(options.headers || {}) }
+        };
+
+        if ((request.method || "GET").toUpperCase() !== "GET") {
+            if (!csrfToken) await loadCsrfToken();
+            request.headers[csrfHeaderName] = csrfToken;
+        }
+
+        const response = await fetch(url, request);
+
+        // Refresh a stale token once. CSRF protection remains enabled.
+        if (response.status === 403 && retry && (request.method || "GET").toUpperCase() !== "GET") {
+            csrfToken = null;
+            return secureFetch(url, options, false);
+        }
+
+        return response;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? "").replace(/[&<>'"]/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", "\"": "&quot;"
+        }[character]));
+    }
+
+    let allUsers = [];
+    let editingUserId = null;
+
+    function renderUsers(users) {
+        const table = document.getElementById("usersTable");
+        table.innerHTML = users.length ? users.map(user => `
+            <tr><td>${user.user_id}</td>
+            <td>${escapeHtml(`${user.first_name || ""} ${user.last_name || ""}`.trim())}</td>
+            <td>${escapeHtml(user.username)}</td><td>${escapeHtml(user.role)}</td>
+            <td>${escapeHtml(user.account_status)}</td><td>${escapeHtml(user.email || "N/A")}</td>
+            <td class="table-actions">
+                <button type="button" class="table-action edit" data-action="edit-user" data-id="${user.user_id}">Edit</button>
+                <button type="button" class="table-action delete" data-action="delete-user" data-id="${user.user_id}">Delete</button>
+            </td></tr>
+        `).join("") : '<tr><td colspan="7">No users found.</td></tr>';
+    }
+
+    async function loadUsers() {
+        const table = document.getElementById("usersTable");
+        try {
+            const response = await secureFetch("/api/users");
+            if (!response.ok) throw new Error("Unable to load users.");
+            allUsers = await response.json();
+            renderUsers(allUsers);
+            document.getElementById("totalUsers").textContent = allUsers.length;
+            document.getElementById("activeUsers").textContent = allUsers.filter(user => String(user.account_status).toLowerCase() === "active").length;
+            document.getElementById("userRoles").textContent = new Set(allUsers.map(user => user.role).filter(Boolean)).size;
+        } catch (error) {
+            table.innerHTML = `<tr><td colspan="7">${escapeHtml(error.message)}</td></tr>`;
+        }
+    }
+
+    function resetUserForm(clearFields = true) {
+        editingUserId = null;
+        if (clearFields) document.getElementById("userForm").reset();
+        document.getElementById("userId").value = "";
+        document.getElementById("userFormTitle").textContent = "Create User Account";
+        document.getElementById("userSubmitButton").textContent = "Create User";
+        document.getElementById("password").required = true;
+        document.getElementById("passwordHint").textContent = "*";
+    }
+
+    function startUserEdit(userId) {
+        const user = allUsers.find(item => Number(item.user_id) === Number(userId));
+        if (!user) return;
+        editingUserId = user.user_id;
+        const setValue = (id, value) => document.getElementById(id).value = value || "";
+        setValue("userId", user.user_id);
+        setValue("firstName", user.first_name);
+        setValue("lastName", user.last_name);
+        setValue("phone", user.phone);
+        setValue("email", user.email);
+        setValue("jobTitle", user.job_title);
+        setValue("hireDate", user.hire_date);
+        setValue("salary", user.salary);
+        setValue("username", user.username);
+        setValue("role", user.role);
+        setValue("password", "");
+        document.getElementById("userFormTitle").textContent = "Update User Account";
+        document.getElementById("userSubmitButton").textContent = "Update User";
+        document.getElementById("password").required = false;
+        document.getElementById("passwordHint").textContent = "(leave blank to keep current password)";
+        document.getElementById("userForm").scrollIntoView({ behavior: "smooth" });
+    }
+
+    async function deleteUser(userId) {
+        const user = allUsers.find(item => Number(item.user_id) === Number(userId));
+        if (!user || !confirm(`Delete user account '${user.username}'? This cannot be undone.`)) return;
+        const response = await secureFetch(`/api/users/${userId}`, { method: "DELETE" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || `Could not delete the user (HTTP ${response.status}).`);
+        document.getElementById("userMessage").textContent = result.message || "User account deleted successfully.";
+        await loadUsers();
+    }
+
+    document.getElementById("usersTable").addEventListener("click", async event => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        try {
+            if (button.dataset.action === "edit-user") startUserEdit(button.dataset.id);
+            if (button.dataset.action === "delete-user") await deleteUser(button.dataset.id);
+        } catch (error) {
+            document.getElementById("userMessage").textContent = error.message;
+        }
+    });
+
+    document.getElementById("userForm").addEventListener("reset", () => {
+        setTimeout(() => resetUserForm(false), 0);
+    });
+
+    document.getElementById("userForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const message = document.getElementById("userMessage");
+        const value = id => document.getElementById(id).value.trim();
+        const payload = {
+            firstName: value("firstName"), lastName: value("lastName"), phone: value("phone"),
+            email: value("email"), jobTitle: value("jobTitle"), hireDate: value("hireDate"),
+            salary: value("salary"), username: value("username"), password: value("password"),
+            role: value("role")
+        };
+        try {
+            const url = editingUserId ? `/api/users/${editingUserId}` : "/api/users/register";
+            const response = await secureFetch(url, {
+                method: editingUserId ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+            });
+            const responseText = await response.text();
+            let result;
+            try {
+                result = responseText ? JSON.parse(responseText) : {};
+            } catch (parseError) {
+                result = { message: responseText };
+            }
+            if (!response.ok) {
+                throw new Error(result.message || `Could not save the user (HTTP ${response.status}).`);
+            }
+            message.textContent = result.message;
+            resetUserForm();
+            await loadUsers();
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    });
+
+    document.getElementById("refreshUsersButton").addEventListener("click", loadUsers);
+    document.getElementById("userSearch").addEventListener("input", event => {
+        const query = event.target.value.trim().toLowerCase();
+        renderUsers(allUsers.filter(user => [user.first_name, user.last_name, user.username, user.role, user.account_status, user.email]
+            .some(value => String(value || "").toLowerCase().includes(query))));
+    });
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+        await secureFetch("/logout", { method: "POST" });
+        window.location.href = "/login.html?logout=true";
+    });
+
+    loadUsers();
+</script>
+</body>
+</html>

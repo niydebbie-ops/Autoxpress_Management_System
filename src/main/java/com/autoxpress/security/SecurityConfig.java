@@ -65,7 +65,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/products/**", "/api/customers/**", "/api/suppliers/**")
                         .denyAll()
                         .requestMatchers(HttpMethod.PATCH,
-                                "/api/products/*/archive", "/api/customers/*/archive", "/api/suppliers/*/archive")
+                                "/api/products/*/archive", "/api/customers/*/archive", "/api/suppliers/*/archive",
+                                "/api/sales/*/archive", "/api/clinic-services/*/archive",
+                                "/api/import-batches/*/archive", "/api/import-items/*/archive")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/customers/**")
                         .hasAnyRole("MANAGER", "SALESPERSON")
@@ -86,6 +88,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/sales/**")
                         .hasRole("MANAGER")
                         .requestMatchers(HttpMethod.PUT, "/api/clinic-services/**")
+                        .hasRole("MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/import-batches/**", "/api/import-items/**")
+                        .hasRole("MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/clinic-services/**")
                         .hasRole("MANAGER")
 
                         // Authenticated users can access account endpoints

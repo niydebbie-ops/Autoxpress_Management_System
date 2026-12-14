@@ -14,6 +14,8 @@ public class ClinicService {
     private String serviceDescription;
     private LocalDateTime serviceDate;
     private BigDecimal serviceCharge;
+    private BigDecimal amountPaid;
+    private BigDecimal serviceChargeDue;
     private String serviceStatus;
 
     public ClinicService() {
@@ -28,6 +30,8 @@ public class ClinicService {
             String serviceDescription,
             LocalDateTime serviceDate,
             BigDecimal serviceCharge,
+            BigDecimal amountPaid,
+            BigDecimal serviceChargeDue,
             String serviceStatus) {
 
         this.serviceId = serviceId;
@@ -38,6 +42,8 @@ public class ClinicService {
         this.serviceDescription = serviceDescription;
         this.serviceDate = serviceDate;
         this.serviceCharge = serviceCharge;
+        this.amountPaid = amountPaid;
+        this.serviceChargeDue = serviceChargeDue;
         this.serviceStatus = serviceStatus;
     }
 
@@ -103,6 +109,22 @@ public class ClinicService {
 
     public void setServiceCharge(BigDecimal serviceCharge) {
         this.serviceCharge = serviceCharge;
+    }
+
+    public BigDecimal getServiceChargeDue() {
+        return serviceChargeDue;
+    }
+
+    public BigDecimal getAmountPaid() {
+        return amountPaid;
+    }
+
+    public void setAmountPaid(BigDecimal amountPaid) {
+        this.amountPaid = amountPaid;
+    }
+
+    public void setServiceChargeDue(BigDecimal serviceChargeDue) {
+        this.serviceChargeDue = serviceChargeDue;
     }
 
     public String getServiceStatus() {

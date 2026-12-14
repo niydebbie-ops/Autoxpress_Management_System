@@ -10,6 +10,7 @@ public class ImportItem {
     private int productId;
     private int quantityReceived;
     private int quantityAvailable;
+    private int quantityUsed;
     private BigDecimal unitCost;
     private BigDecimal sellingPrice;
 
@@ -18,12 +19,14 @@ public class ImportItem {
 
     public ImportItem(int importItemId, int batchId, int productId,
                       int quantityReceived, int quantityAvailable,
+                      int quantityUsed,
                       BigDecimal unitCost, BigDecimal sellingPrice) {
         this.importItemId = importItemId;
         this.batchId = batchId;
         this.productId = productId;
         this.quantityReceived = quantityReceived;
         this.quantityAvailable = quantityAvailable;
+        this.quantityUsed = quantityUsed;
         this.unitCost = unitCost;
         this.sellingPrice = sellingPrice;
     }
@@ -67,6 +70,9 @@ public class ImportItem {
     public void setQuantityAvailable(int quantityAvailable) {
         this.quantityAvailable = quantityAvailable;
     }
+
+    public int getQuantityUsed() { return quantityUsed; }
+    public void setQuantityUsed(int quantityUsed) { this.quantityUsed = quantityUsed; }
 
     public BigDecimal getUnitCost() {
         return unitCost;

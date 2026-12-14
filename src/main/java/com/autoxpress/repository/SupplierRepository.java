@@ -59,7 +59,7 @@ public class SupplierRepository {
     }
 
     public int update(Supplier supplier) {
-        return jdbcTemplate.update("""
+        int updated = jdbcTemplate.update("""
                 UPDATE suppliers
                 SET supplier_name = ?, country = ?, phone = ?,
                     email = ?, address = ?
@@ -68,6 +68,10 @@ public class SupplierRepository {
                 supplier.getSupplierName(), supplier.getCountry(),
                 supplier.getPhone(), supplier.getEmail(), supplier.getAddress(),
                 supplier.getSupplierId());
+        if (updated > 0) return updated;
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM suppliers WHERE supplier_id = ? AND is_archived = FALSE",
+                Integer.class, supplier.getSupplierId());
     }
 
     public int archiveById(int supplierId) {

@@ -31,6 +31,7 @@ public class SaleRepository {
                 FROM sales s
                 LEFT JOIN users u ON s.recorded_by_user_id = u.user_id
                 LEFT JOIN employees e ON u.employee_id = e.employee_id
+                WHERE s.is_archived = FALSE
                 ORDER BY sale_id DESC
                 """;
 
@@ -46,6 +47,10 @@ public class SaleRepository {
                         rs.getString("recorded_by")
                 )
         );
+    }
+
+    public int archiveById(int saleId) {
+        return jdbcTemplate.update("UPDATE sales SET is_archived = TRUE WHERE sale_id = ? AND is_archived = FALSE", saleId);
     }
 
     public Sale save(Sale sale, String username) {

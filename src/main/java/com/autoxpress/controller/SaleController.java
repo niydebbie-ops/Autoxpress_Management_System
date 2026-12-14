@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.math.BigDecimal;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
@@ -21,6 +22,11 @@ public class SaleController {
 
     public SaleController(SaleRepository saleRepository) {
         this.saleRepository = saleRepository;
+    }
+
+    @PatchMapping("/{saleId}/archive")
+    public ResponseEntity<String> archiveSale(@PathVariable int saleId) {
+        return saleRepository.archiveById(saleId) == 0 ? ResponseEntity.notFound().build() : ResponseEntity.ok("Sale archived successfully.");
     }
 
     @GetMapping

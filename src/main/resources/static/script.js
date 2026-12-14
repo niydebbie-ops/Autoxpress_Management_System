@@ -24,6 +24,9 @@ let editingProductId = null;
 let editingCustomerId = null;
 let editingSupplierId = null;
 let editingSaleId = null;
+let editingClinicServiceId = null;
+let editingImportBatchId = null;
+let editingImportItemId = null;
 
 let csrfToken;
 let csrfHeaderName = "X-XSRF-TOKEN";
@@ -39,12 +42,11 @@ const ROLE_MODULE_ACCESS = {
 // A user may be allowed to review a module without being allowed to change it.
 const ROLE_PERMISSIONS = {
     ADMIN: {
-        product: ["archive"], customer: ["archive"], supplier: ["archive"],
-        importBatch: [], importItem: [], sale: []
+        product: ["archive"], customer: ["archive"], supplier: ["archive"], sale: ["archive"], clinic: ["archive"], importBatch: ["archive"], importItem: ["archive"]
     },
     MANAGER: {
         product: ["create", "update"], customer: ["create", "update"],
-        supplier: ["create", "update"], importBatch: ["create"], importItem: ["create"], sale: ["create", "update"], clinic: ["update"]
+        supplier: ["create", "update"], importBatch: ["create", "update"], importItem: ["create", "update"], sale: ["create", "update"], clinic: ["create", "update"]
     },
     SALESPERSON: {
         product: [], customer: ["create"], supplier: [], importBatch: [], importItem: [], sale: ["create"]
@@ -66,7 +68,8 @@ function permissionButtons(resource, id) {
 function applyBusinessPermissions() {
     const formRules = [
         ["productForm", "product"], ["customerForm", "customer"], ["supplierForm", "supplier"],
-        ["importBatchForm", "importBatch"], ["importItemForm", "importItem"], ["salesForm", "sale"]
+        ["importBatchForm", "importBatch"], ["importItemForm", "importItem"],
+        ["salesForm", "sale"], ["clinicForm", "clinic"]
     ];
     formRules.forEach(([formId, resource]) => {
         const section = document.getElementById(formId)?.closest(".form-section");
@@ -218,11 +221,17 @@ function initializeTableActions() {
             if (button.dataset.action === "delete-customer" && can("customer", "delete")) await deleteCustomer(id);
             if (button.dataset.action === "edit-supplier" && can("supplier", "update")) startSupplierEdit(id);
             if (button.dataset.action === "edit-sale" && can("sale", "update")) startSaleEdit(id);
-            if (button.dataset.action === "edit-clinic" && can("clinic", "update")) await editClinicService(id);
+            if (button.dataset.action === "edit-clinic" && can("clinic", "update")) startClinicEdit(id);
+            if (button.dataset.action === "edit-importBatch" && can("importBatch", "update")) startImportBatchEdit(id);
+            if (button.dataset.action === "edit-importItem" && can("importItem", "update")) startImportItemEdit(id);
             if (button.dataset.action === "delete-supplier" && can("supplier", "delete")) await deleteSupplier(id);
             if (button.dataset.action === "archive-product" && can("product", "archive")) await archiveRecord("products", id, "product");
             if (button.dataset.action === "archive-customer" && can("customer", "archive")) await archiveRecord("customers", id, "customer");
             if (button.dataset.action === "archive-supplier" && can("supplier", "archive")) await archiveRecord("suppliers", id, "supplier");
+            if (button.dataset.action === "archive-sale" && can("sale", "archive")) await archiveRecord("sales", id, "sale");
+            if (button.dataset.action === "archive-clinic" && can("clinic", "archive")) await archiveRecord("clinic-services", id, "clinic");
+            if (button.dataset.action === "archive-importBatch" && can("importBatch", "archive")) await archiveRecord("import-batches", id, "importBatch");
+            if (button.dataset.action === "archive-importItem" && can("importItem", "archive")) await archiveRecord("import-items", id, "importItem");
         } catch (error) {
             console.error(error);
             const section = button.closest(".module-section");
@@ -511,7 +520,7 @@ function initializeProductForm() {
 
     form.addEventListener("reset", () => {
         editingProductId = null;
-        button.textContent = "Add Product";
+        form.querySelector("button[type='submit']").textContent = "Add Product";
     });
 }
 
@@ -675,7 +684,7 @@ function initializeCustomerForm() {
 
     form.addEventListener("reset", () => {
         editingCustomerId = null;
-        button.textContent = "Register Customer";
+        form.querySelector("button[type='submit']").textContent = "Register Customer";
     });
 }
 
@@ -828,7 +837,7 @@ async function loadClinicServices() {
     } catch (error) {
         console.error(error);
         if (message) message.textContent = "Failed to load clinic services. Check your server connection.";
-        tableBody.innerHTML = '<tr><td colspan="9">Unable to load clinic services.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="10">Unable to load clinic services.</td></tr>';
     }
 }
 
@@ -839,7 +848,7 @@ function displayClinicServices(services) {
     tableBody.innerHTML = "";
 
     if (!services.length) {
-        tableBody.innerHTML = '<tr><td colspan="9">No clinic services found.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="10">No clinic services found.</td></tr>';
         return;
     }
 
@@ -864,6 +873,7 @@ function displayClinicServices(services) {
             <td>${escapeHTML(service.serviceDescription || "N/A")}</td>
             <td>${escapeHTML(serviceDate)}</td>
             <td>UGX ${charge}</td>
+            <td>UGX ${Number(service.serviceChargeDue ?? service.serviceCharge ?? 0).toLocaleString("en-UG", {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
             <td><span class="condition ${statusClass}">${escapeHTML(service.serviceStatus || "N/A")}</span></td>
             <td class="table-actions">${permissionButtons("clinic", service.serviceId)}</td>
         `;
@@ -871,20 +881,20 @@ function displayClinicServices(services) {
     });
 }
 
-async function editClinicService(id) {
+function startClinicEdit(id) {
     const service = allClinicServices.find(item => String(item.serviceId) === String(id));
     if (!service) return;
-    const status = prompt("Service status (Pending, In Progress, Completed):", service.serviceStatus || "Pending");
-    if (status === null) return;
-    const charge = prompt("Service charge (UGX):", service.serviceCharge || 0);
-    if (charge === null) return;
-    const response = await apiFetch(`${CLINIC_API_URL}/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...service, serviceStatus: status, serviceCharge: Number(charge) })
-    });
-    if (!response.ok) throw new Error(await response.text() || "Clinic service could not be updated.");
-    await loadClinicServices();
+    editingClinicServiceId = service.serviceId;
+    document.getElementById("clinicCustomerId").value = service.customerId || "";
+    document.getElementById("clinicVehicleRegistration").value = service.vehicleRegistration || "";
+    document.getElementById("clinicTireDescription").value = service.tireDescription || "";
+    document.getElementById("clinicServiceDescription").value = service.serviceDescription || "";
+    document.getElementById("clinicServiceDate").value = (service.serviceDate || "").slice(0, 16);
+    document.getElementById("clinicServiceCharge").value = service.serviceCharge || 0;
+    document.getElementById("clinicAmountPaid").value = service.amountPaid ?? 0;
+    document.getElementById("clinicServiceStatus").value = service.serviceStatus || "Pending";
+    document.querySelector("#clinicForm button[type='submit']").textContent = "Update Service";
+    document.getElementById("clinicForm").scrollIntoView({ behavior: "smooth" });
 }
 
 function updateClinicSummary(services) {
@@ -912,6 +922,92 @@ function initializeClinicSearch() {
             (service.serviceStatus || "").toLowerCase().includes(value)
         ));
     });
+}
+
+function initializeClinicForm() {
+    const form = document.getElementById("clinicForm");
+    if (!form) return;
+
+    loadClinicCustomerOptions();
+
+    const dateInput = document.getElementById("clinicServiceDate");
+    const clinicDateTime = () => dateInput.value.length === 16
+        ? dateInput.value + ":00"
+        : dateInput.value;
+    if (dateInput && !dateInput.value) {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        dateInput.value = now.toISOString().slice(0, 16);
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+        if (!can("clinic", "create")) return;
+
+        const message = document.getElementById("clinicFormMessage");
+        const button = this.querySelector("button[type='submit']");
+        const service = {
+            customerId: Number(document.getElementById("clinicCustomerId").value),
+            vehicleRegistration: document.getElementById("clinicVehicleRegistration").value.trim(),
+            tireDescription: document.getElementById("clinicTireDescription").value.trim(),
+            serviceDescription: document.getElementById("clinicServiceDescription").value.trim(),
+            serviceDate: clinicDateTime(),
+            serviceCharge: Number(document.getElementById("clinicServiceCharge").value),
+            amountPaid: Number(document.getElementById("clinicAmountPaid").value),
+            serviceStatus: document.getElementById("clinicServiceStatus").value
+        };
+
+        if (!service.customerId || !service.vehicleRegistration || !service.tireDescription ||
+            !service.serviceDescription || !service.serviceDate || service.serviceCharge < 0 || service.amountPaid < 0 || service.amountPaid > service.serviceCharge) {
+            showMessage(message, "Please complete all required fields.", false);
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Recording...";
+        try {
+            const response = await apiFetch(editingClinicServiceId ? `${CLINIC_API_URL}/${editingClinicServiceId}` : CLINIC_API_URL, {
+                method: editingClinicServiceId ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(service)
+            });
+            const result = await response.text();
+            if (!response.ok) throw new Error(result || "Clinic service could not be recorded.");
+            showMessage(message, editingClinicServiceId ? "Tire clinic service updated successfully!" : "Tire clinic service recorded successfully!", true);
+            this.reset();
+            editingClinicServiceId = null;
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            dateInput.value = now.toISOString().slice(0, 16);
+            await loadClinicServices();
+        } catch (error) {
+            console.error(error);
+            showMessage(message, (editingClinicServiceId ? "Failed to update clinic service: " : "Failed to record clinic service: ") + error.message, false);
+        } finally {
+            button.disabled = false;
+            button.textContent = editingClinicServiceId ? "Update Service" : "Record Service";
+        }
+    });
+
+    form.addEventListener("reset", () => {
+        editingClinicServiceId = null;
+        form.querySelector("button[type='submit']").textContent = "Record Service";
+    });
+}
+
+async function loadClinicCustomerOptions() {
+    const select = document.getElementById("clinicCustomerId");
+    if (!select) return;
+    try {
+        const response = await fetch(CUSTOMER_API_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("Unable to load customers.");
+        const customers = await response.json();
+        select.innerHTML = '<option value="">Select customer</option>' + customers.map(customer =>
+            `<option value="${customer.customerId}">${escapeHTML(customer.customerName)} (ID: ${customer.customerId})</option>`
+        ).join("");
+    } catch (error) {
+        console.error(error);
+    }
 }
 
 
@@ -1061,7 +1157,7 @@ function initializeSupplierForm() {
             await loadSuppliers();
         } catch (error) {
             console.error(error);
-            showMessage(message, "Failed to register supplier: " + error.message, false);
+            showMessage(message, (editingSupplierId ? "Failed to update supplier: " : "Failed to register supplier: ") + error.message, false);
         } finally {
             button.disabled = false;
             button.textContent = "Register Supplier";
@@ -1070,7 +1166,7 @@ function initializeSupplierForm() {
 
     form.addEventListener("reset", () => {
         editingSupplierId = null;
-        button.textContent = "Register Supplier";
+        form.querySelector("button[type='submit']").textContent = "Register Supplier";
     });
 }
 
@@ -1128,7 +1224,7 @@ function displayImportBatches(batches) {
     tableBody.innerHTML = "";
 
     if (!batches.length) {
-        tableBody.innerHTML = '<tr><td colspan="5">No import batches found.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="6">No import batches found.</td></tr>';
         return;
     }
 
@@ -1140,6 +1236,7 @@ function displayImportBatches(batches) {
             <td>${escapeHTML(batch.batchReference)}</td>
             <td>${escapeHTML(batch.importDate || "N/A")}</td>
             <td>${escapeHTML(batch.notes || "N/A")}</td>
+            <td class="table-actions">${permissionButtons("importBatch", batch.batchId)}</td>
         `;
         tableBody.appendChild(row);
     });
@@ -1207,8 +1304,8 @@ function initializeImportBatchForm() {
         button.textContent = "Saving...";
 
         try {
-            const response = await apiFetch(IMPORT_BATCH_API_URL, {
-                method: "POST",
+            const response = await apiFetch(editingImportBatchId ? `${IMPORT_BATCH_API_URL}/${editingImportBatchId}` : IMPORT_BATCH_API_URL, {
+                method: editingImportBatchId ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(batch)
             });
@@ -1216,8 +1313,9 @@ function initializeImportBatchForm() {
             const result = await response.text();
             if (!response.ok) throw new Error(result || "Could not register import batch.");
 
-            showMessage(message, "Import batch registered successfully!", true);
+            showMessage(message, editingImportBatchId ? "Import batch updated successfully!" : "Import batch registered successfully!", true);
             this.reset();
+            editingImportBatchId = null;
             await loadImportBatches();
         } catch (error) {
             console.error(error);
@@ -1227,6 +1325,18 @@ function initializeImportBatchForm() {
             button.textContent = "Register Import Batch";
         }
     });
+}
+
+function startImportBatchEdit(id) {
+    const batch = allImportBatches.find(item => Number(item.batchId) === Number(id));
+    if (!batch) return;
+    editingImportBatchId = batch.batchId;
+    document.getElementById("batchSupplierId").value = batch.supplierId || "";
+    document.getElementById("batchReference").value = batch.batchReference || "";
+    document.getElementById("importDate").value = batch.importDate || "";
+    document.getElementById("batchNotes").value = batch.notes || "";
+    document.querySelector("#importBatchForm button[type='submit']").textContent = "Update Import Batch";
+    document.getElementById("importBatchForm").scrollIntoView({ behavior: "smooth" });
 }
 
 
@@ -1251,7 +1361,7 @@ async function loadImportItems() {
     } catch (error) {
         console.error(error);
         if (message) message.textContent = "Failed to load imported products.";
-        tableBody.innerHTML = '<tr><td colspan="7">Unable to load imported products.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="9">Unable to load imported products.</td></tr>';
     }
 }
 
@@ -1262,7 +1372,7 @@ function displayImportItems(items) {
     tableBody.innerHTML = "";
 
     if (!items.length) {
-        tableBody.innerHTML = '<tr><td colspan="7">No imported products found.</td></tr>';
+        tableBody.innerHTML = '<tr><td colspan="9">No imported products found.</td></tr>';
         return;
     }
 
@@ -1284,8 +1394,10 @@ function displayImportItems(items) {
             <td>${item.productId}</td>
             <td>${item.quantityReceived}</td>
             <td>${item.quantityAvailable}</td>
+            <td>${item.quantityUsed ?? (item.quantityReceived - item.quantityAvailable)}</td>
             <td>UGX ${unitCost}</td>
             <td>UGX ${sellingPrice}</td>
+            <td class="table-actions">${permissionButtons("importItem", item.importItemId)}</td>
         `;
         tableBody.appendChild(row);
     });
@@ -1337,6 +1449,20 @@ function initializeImportItemForm() {
     const form = document.getElementById("importItemForm");
     if (!form) return;
 
+    const receivedInput = document.getElementById("quantityReceived");
+    const availableInput = document.getElementById("quantityAvailable");
+    const usedInput = document.getElementById("quantityUsed");
+    const syncAvailableQuantity = () => {
+        const received = Number(receivedInput.value);
+        if (Number.isInteger(received) && received > 0) {
+            availableInput.max = received;
+            const used = Number(usedInput.value) || 0;
+            availableInput.value = Math.max(0, received - used);
+        }
+    };
+    receivedInput.addEventListener("input", syncAvailableQuantity);
+    usedInput.addEventListener("input", syncAvailableQuantity);
+
     form.addEventListener("submit", async function(event) {
         event.preventDefault();
         if (!can("importItem", "create")) return;
@@ -1349,6 +1475,7 @@ function initializeImportItemForm() {
             productId: Number(document.getElementById("itemProductId").value),
             quantityReceived: Number(document.getElementById("quantityReceived").value),
             quantityAvailable: Number(document.getElementById("quantityAvailable").value),
+            quantityUsed: Number(document.getElementById("quantityUsed").value),
             unitCost: Number(document.getElementById("unitCost").value),
             sellingPrice: Number(document.getElementById("sellingPrice").value)
         };
@@ -1358,6 +1485,8 @@ function initializeImportItemForm() {
             !item.productId ||
             !Number.isInteger(item.quantityReceived) ||
             item.quantityReceived <= 0 ||
+            item.quantityUsed < 0 ||
+            item.quantityUsed > item.quantityReceived ||
             !Number.isInteger(item.quantityAvailable) ||
             item.quantityAvailable < 0 ||
             item.quantityAvailable > item.quantityReceived ||
@@ -1368,7 +1497,7 @@ function initializeImportItemForm() {
         ) {
             showMessage(
                 message,
-                "Check your selections, quantities and prices. Available quantity cannot exceed quantity received.",
+                `Check quantities: available (${item.quantityAvailable}) cannot exceed received (${item.quantityReceived}). Prices must be zero or greater.`,
                 false
             );
             return;
@@ -1378,8 +1507,8 @@ function initializeImportItemForm() {
         button.textContent = "Saving...";
 
         try {
-            const response = await apiFetch(IMPORT_ITEM_API_URL, {
-                method: "POST",
+            const response = await apiFetch(editingImportItemId ? `${IMPORT_ITEM_API_URL}/${editingImportItemId}` : IMPORT_ITEM_API_URL, {
+                method: editingImportItemId ? "PUT" : "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(item)
             });
@@ -1387,8 +1516,9 @@ function initializeImportItemForm() {
             const result = await response.text();
             if (!response.ok) throw new Error(result || "Could not record imported product.");
 
-            showMessage(message, "Imported product recorded successfully!", true);
+            showMessage(message, editingImportItemId ? "Imported product updated successfully!" : "Imported product recorded successfully!", true);
             this.reset();
+            editingImportItemId = null;
             await loadImportItems();
         } catch (error) {
             console.error(error);
@@ -1398,6 +1528,21 @@ function initializeImportItemForm() {
             button.textContent = "Record Imported Product";
         }
     });
+}
+
+function startImportItemEdit(id) {
+    const item = allImportItems.find(entry => Number(entry.importItemId) === Number(id));
+    if (!item) return;
+    editingImportItemId = item.importItemId;
+    document.getElementById("itemBatchId").value = item.batchId || "";
+    document.getElementById("itemProductId").value = item.productId || "";
+    document.getElementById("quantityReceived").value = item.quantityReceived || 0;
+    document.getElementById("quantityAvailable").value = item.quantityAvailable || 0;
+    document.getElementById("quantityUsed").value = item.quantityUsed ?? (item.quantityReceived - item.quantityAvailable);
+    document.getElementById("unitCost").value = item.unitCost || 0;
+    document.getElementById("sellingPrice").value = item.sellingPrice || 0;
+    document.querySelector("#importItemForm button[type='submit']").textContent = "Update Imported Product";
+    document.getElementById("importItemForm").scrollIntoView({ behavior: "smooth" });
 }
 
 
@@ -1955,6 +2100,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     // Tire Clinic
     initializeClinicSearch();
+    initializeClinicForm();
 
     // Suppliers
     initializeSupplierSearch();

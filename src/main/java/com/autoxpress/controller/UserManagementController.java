@@ -305,8 +305,33 @@ public class UserManagementController {
         return ResponseEntity.ok(Map.of("message", "User account updated successfully."));
     }
 
+    @PatchMapping("/{userId}/status")
+    @Transactional
+    public ResponseEntity<Map<String, String>> updateUserStatus(
+            @PathVariable int userId, @RequestBody Map<String, String> request,
+            Authentication authentication) {
+        String status = "Active".equalsIgnoreCase(request.get("status")) ? "Active" : "Inactive";
+        UserDeleteRow user;
+        try {
+            user = jdbcTemplate.queryForObject(
+                    "SELECT username, role, employee_id FROM users WHERE user_id = ?",
+                    (rs, rowNum) -> new UserDeleteRow(rs.getString("username"), rs.getString("role"), rs.getObject("employee_id", Integer.class)), userId);
+        } catch (org.springframework.dao.EmptyResultDataAccessException exception) {
+            return ResponseEntity.notFound().build();
+        }
+        if (authentication != null && user.username().equals(authentication.getName()) && "Inactive".equals(status)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "You cannot deactivate the account currently signed in."));
+        }
+        if ("Admin".equals(user.role()) && "Inactive".equals(status)) {
+            Integer adminCount = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE role = 'Admin' AND account_status = 'Active'", Integer.class);
+            if (adminCount != null && adminCount <= 1) return ResponseEntity.badRequest().body(Map.of("message", "At least one active Admin account must remain."));
+        }
+        jdbcTemplate.update("UPDATE users SET account_status = ? WHERE user_id = ?", status, userId);
+        return ResponseEntity.ok(Map.of("message", "User account " + status.toLowerCase() + " successfully."));
+    }
+
     // ==========================================
-    // DELETE USER ACCOUNT (ADMIN ONLY VIA SECURITY CONFIG)
+    // DELETE USER ACCOUNT (LEGACY ENDPOINT)
     // ==========================================
 
     @DeleteMapping("/{userId}")

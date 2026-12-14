@@ -38,6 +38,24 @@ public class DatabaseMigration implements ApplicationRunner {
         addColumnIfPossible("products", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
         addColumnIfPossible("customers", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
         addColumnIfPossible("suppliers", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
+        addColumnIfPossible("clinic_services", "service_charge_due", "DECIMAL(12, 2) NOT NULL DEFAULT 0");
+        addColumnIfPossible("clinic_services", "amount_paid", "DECIMAL(12, 2) NOT NULL DEFAULT 0");
+        addColumnIfPossible("import_items", "quantity_used", "INT NOT NULL DEFAULT 0");
+        addColumnIfPossible("sales", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
+        addColumnIfPossible("clinic_services", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
+        addColumnIfPossible("import_batches", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
+        addColumnIfPossible("import_items", "is_archived", "BOOLEAN NOT NULL DEFAULT FALSE");
+        try {
+            jdbcTemplate.update("UPDATE import_items SET quantity_used = quantity_received - quantity_available WHERE quantity_used = 0 AND quantity_received >= quantity_available");
+        } catch (DataAccessException exception) {
+            log.warn("Could not initialize imported item used quantities: {}", exception.getMostSpecificCause().getMessage());
+        }
+        try {
+            jdbcTemplate.update("UPDATE clinic_services SET service_charge_due = service_charge WHERE service_charge_due = 0");
+        } catch (DataAccessException exception) {
+            log.warn("Could not initialize clinic service charge due values: {}",
+                    exception.getMostSpecificCause().getMessage());
+        }
     }
 
     private void addColumnIfPossible(String table, String column, String definition) {

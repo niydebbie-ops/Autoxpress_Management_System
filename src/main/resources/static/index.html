@@ -170,7 +170,6 @@
 
         </section>
 
-
         <!-- =====================================
              1. INVENTORY MANAGEMENT
         ====================================== -->
@@ -650,6 +649,67 @@
 
             </div>
 
+            <!-- RECORD CLINIC SERVICE -->
+
+            <div class="form-section">
+
+                <h3>Record Tire Clinic Service</h3>
+
+                <form id="clinicForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="clinicCustomerId">Customer ID *</label>
+                            <select id="clinicCustomerId" required>
+                                <option value="">Select customer</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicVehicleRegistration">Vehicle Registration *</label>
+                            <input type="text" id="clinicVehicleRegistration" required placeholder="e.g. UBA 123A">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicTireDescription">Tire Description *</label>
+                            <input type="text" id="clinicTireDescription" required placeholder="Describe the tire">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicServiceDescription">Service Description *</label>
+                            <input type="text" id="clinicServiceDescription" required placeholder="Describe the service">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicServiceDate">Service Date *</label>
+                            <input type="datetime-local" id="clinicServiceDate" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicServiceCharge">Service Charge (UGX) *</label>
+                            <input type="number" id="clinicServiceCharge" min="0" step="0.01" required placeholder="Enter charge">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicAmountPaid">Amount Paid (UGX) *</label>
+                            <input type="number" id="clinicAmountPaid" min="0" step="0.01" required placeholder="Enter amount paid">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="clinicServiceStatus">Status *</label>
+                            <select id="clinicServiceStatus" required>
+                                <option value="Pending">Pending</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit">Record Service</button>
+                    <button type="reset" class="secondary-button">Clear Form</button>
+                    <p id="clinicFormMessage"></p>
+                </form>
+            </div>
+
 
             <!-- CLINIC TABLE -->
 
@@ -679,6 +739,7 @@
                             <th>Service Description</th>
                             <th>Service Date</th>
                             <th>Service Charge</th>
+                            <th>Service Charge Due</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -686,7 +747,7 @@
 
                         <tbody id="clinicTable">
                         <tr>
-                            <td colspan="9">Loading clinic services...</td>
+                            <td colspan="10">Loading clinic services...</td>
                         </tr>
                         </tbody>
 
@@ -935,12 +996,13 @@
                             <th>Batch Reference</th>
                             <th>Import Date</th>
                             <th>Notes</th>
+                            <th>Actions</th>
                         </tr>
                         </thead>
 
                         <tbody id="importBatchTable">
                         <tr>
-                            <td colspan="5">Loading import batches...</td>
+                            <td colspan="6">Loading import batches...</td>
                         </tr>
                         </tbody>
 
@@ -991,14 +1053,19 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="quantityAvailable">Quantity Available *</label>
+                            <label for="quantityAvailable">Quantity Available (Automatically Set)</label>
 
                             <input
                                     type="number"
                                     id="quantityAvailable"
                                     min="0"
-                                    required
+                                    readonly
                                     placeholder="Enter available quantity">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="quantityUsed">Quantity Used/Sold *</label>
+                            <input type="number" id="quantityUsed" min="0" value="0" required placeholder="Enter used or sold quantity">
                         </div>
 
                         <div class="form-group">
@@ -1063,14 +1130,16 @@
                             <th>Product ID</th>
                             <th>Quantity Received</th>
                             <th>Quantity Available</th>
+                            <th>Quantity Used/Sold</th>
                             <th>Unit Cost</th>
                             <th>Selling Price</th>
+                            <th>Actions</th>
                         </tr>
                         </thead>
 
                         <tbody id="importItemTable">
                         <tr>
-                            <td colspan="7">Loading imported products...</td>
+                            <td colspan="9">Loading imported products...</td>
                         </tr>
                         </tbody>
 
@@ -1125,7 +1194,7 @@
 
 <!-- JAVASCRIPT -->
 
-<script src="script.js?v=role-access-11"></script>
+<script src="script.js?v=role-access-19"></script>
 
 </body>
 </html>

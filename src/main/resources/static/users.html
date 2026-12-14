@@ -120,6 +120,7 @@
         const request = {
             ...options,
             credentials: "same-origin",
+            cache: "no-store",
             headers: { ...(options.headers || {}) }
         };
 
@@ -157,7 +158,7 @@
             <td>${escapeHtml(user.account_status)}</td><td>${escapeHtml(user.email || "N/A")}</td>
             <td class="table-actions">
                 <button type="button" class="table-action edit" data-action="edit-user" data-id="${user.user_id}">Edit</button>
-                <button type="button" class="table-action delete" data-action="delete-user" data-id="${user.user_id}">Delete</button>
+                <button type="button" class="table-action ${String(user.account_status).toLowerCase() === "active" ? "delete" : "edit"}" data-action="toggle-user-status" data-id="${user.user_id}">${String(user.account_status).toLowerCase() === "active" ? "Deactivate" : "Activate"}</button>
             </td></tr>
         `).join("") : '<tr><td colspan="7">No users found.</td></tr>';
     }
@@ -165,7 +166,7 @@
     async function loadUsers() {
         const table = document.getElementById("usersTable");
         try {
-            const response = await secureFetch("/api/users");
+            const response = await secureFetch(`/api/users?_=${Date.now()}`);
             if (!response.ok) throw new Error("Unable to load users.");
             allUsers = await response.json();
             renderUsers(allUsers);
@@ -220,12 +221,28 @@
         await loadUsers();
     }
 
+    async function toggleUserStatus(userId) {
+        const user = allUsers.find(item => Number(item.user_id) === Number(userId));
+        if (!user) return;
+        const active = String(user.account_status).toLowerCase() === "active";
+        if (!confirm(`${active ? "Deactivate" : "Activate"} user account '${user.username}'?`)) return;
+        const response = await secureFetch(`/api/users/${userId}/status`, {
+            method: "PATCH", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: active ? "Inactive" : "Active" })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.message || `Could not change account status (HTTP ${response.status}).`);
+        document.getElementById("userMessage").textContent = result.message;
+        await loadUsers();
+    }
+
     document.getElementById("usersTable").addEventListener("click", async event => {
         const button = event.target.closest("button[data-action]");
         if (!button) return;
         try {
             if (button.dataset.action === "edit-user") startUserEdit(button.dataset.id);
             if (button.dataset.action === "delete-user") await deleteUser(button.dataset.id);
+            if (button.dataset.action === "toggle-user-status") await toggleUserStatus(button.dataset.id);
         } catch (error) {
             document.getElementById("userMessage").textContent = error.message;
         }
@@ -268,7 +285,18 @@
         }
     });
 
-    document.getElementById("refreshUsersButton").addEventListener("click", loadUsers);
+    document.getElementById("refreshUsersButton").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        const originalText = button.textContent;
+        button.disabled = true;
+        button.textContent = "Refreshing...";
+        try {
+            await loadUsers();
+        } finally {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    });
     document.getElementById("userSearch").addEventListener("input", event => {
         const query = event.target.value.trim().toLowerCase();
         renderUsers(allUsers.filter(user => [user.first_name, user.last_name, user.username, user.role, user.account_status, user.email]
